@@ -1,0 +1,60 @@
+# Process-Vison 示例配置文件
+#
+# 将此文件复制到：/etc/process-vison/process.d/<your-service>.toml
+#
+# 注意：/etc/process-vison/process.d 目录下的所有 .toml 都会被当作配置加载。
+# 不要把 log_path 指向该目录下的 .toml 文件，否则进程输出会写入配置文件并导致配置损坏。
+
+name = "example-service"
+
+# 进程启动配置
+command = "/usr/bin/python3"
+args = ["-m", "http.server", "8080"]
+
+# working_dir 可选：如果目录不存在会导致配置校验失败
+# working_dir = "/var/www"
+
+# 环境变量
+environment = [
+    "PYTHONPATH=/var/www",
+    "LOG_LEVEL=info",
+]
+
+# 进程控制
+auto_start = true        # 是否自动启动
+auto_restart = true      # 崩溃时是否自动重启
+restart_max_backoff = 10 # 指数避让最大时长（秒）
+
+# 日志配置
+# 日志会由守护进程收集并写入 log_path，支持运行中按大小轮转。
+# 建议放在 /var/log/process-vison/ 下。
+log_path = "/var/log/process-vison/example-service.log"
+log_rotation_size = 104857600  # 100MB
+log_rotation_keep = 5           # 保留5个历史文件
+
+# 生命周期钩子（可选）
+# pre_exec = "/path/to/pre-exec-script.sh"
+# post_exec = "/path/to/post-exec-script.sh"
+
+# 用户权限（可选）
+# user = "www-data"
+# group = "www-data"
+
+# 进程优先级（可选）
+# nice = 0
+
+# 进程依赖（可选）
+# depends_on = ["database", "redis"]
+
+# 就绪检查（可选）
+# 说明：ready_check.command 会通过 shell 执行（相当于 sh -lc <command>），可以使用管道、重定向等。
+[ready_check]
+command = "/usr/bin/curl -fsS http://127.0.0.1:8080/ >/dev/null"
+interval_secs = 2
+timeout_secs = 30
+
+# Bash loop 示例（仅作参考；写复杂字符串时请确保 TOML 字符串引号完整）
+# name = "worker-loop"
+# command = "/usr/bin/bash"
+# args = ["-lc", "while true; do echo \"worker tick $(date -Is)\"; sleep 1; done"]
+# log_path = "/var/log/process-vison/worker-loop.log"
